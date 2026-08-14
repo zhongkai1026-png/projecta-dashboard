@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目A公司破产项目 · 数据底账管理看板</title>
+<style>
+:root{--bg:#f2f5fa;--card:#ffffff;--line:#e2e8f0;--ink:#1e293b;--sub:#64748b;
+--blue:#2563eb;--orange:#ea580c;--green:#16a34a;--red:#dc2626;--purple:#7c3aed;--amber:#d97706;}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:linear-gradient(135deg,#16283f,#1d4ed8 60%,#2563eb);color:#fff;padding:24px 36px}
+header h1{font-size:24px;letter-spacing:1px}
+header p{opacity:.9;font-size:13px;margin-top:6px;line-height:1.7}
+nav{display:flex;gap:8px;padding:12px 36px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;flex-wrap:wrap;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+nav button{border:1px solid var(--line);background:#fff;padding:9px 18px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--ink);transition:.15s}
+nav button:hover{border-color:var(--blue);color:var(--blue)}
+nav button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+main{padding:22px 36px;max-width:1500px;margin:0 auto}
+section{display:none}
+section.active{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+h2.sec{font-size:18px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+h2.sec .tag{font-size:12px;background:#eef2ff;color:var(--blue);padding:2px 10px;border-radius:20px;font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.card .k{font-size:12px;color:var(--sub)}
+.card .v{font-size:24px;font-weight:700;margin-top:6px}
+.card .v small{font-size:13px;font-weight:400;color:var(--sub)}
+.card .d{font-size:12px;color:var(--sub);margin-top:4px}
+.c-orange .v{color:var(--orange)} .c-blue .v{color:var(--blue)} .c-green .v{color:var(--green)} .c-red .v{color:var(--red)} .c-purple .v{color:var(--purple)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+th{background:#f8fafc;text-align:left;padding:10px 12px;font-weight:600;color:var(--sub);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.clickable{cursor:pointer}
+tr.clickable:hover{background:#f8faff}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-claim{background:#fff7ed;color:var(--orange)} .b-asset{background:#f0fdf4;color:var(--green)} .b-case{background:#eff6ff;color:var(--blue)}
+.b-warn{background:#fef2f2;color:var(--red)} .b-ok{background:#f0fdf4;color:var(--green)} .b-wait{background:#fffbeb;color:var(--amber)}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:20px}
+.flow .box{border:1px solid var(--line);border-radius:10px;padding:12px 16px;text-align:center;min-width:150px}
+.flow .box .n{font-size:22px;font-weight:700}
+.flow .box .t{font-size:12px;color:var(--sub);margin-top:4px}
+.flow .arr{font-size:20px;color:var(--sub)}
+.flow .box.or{background:#fff7ed} .flow .box.gr{background:#f0fdf4} .flow .box.bl{background:#eff6ff} .flow .box.gy{background:#f8fafc}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;font-size:13px;margin:14px 0;line-height:1.8}
+.evidence{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:13px;line-height:1.9}
+.evidence b{color:var(--blue)}
+#graphWrap{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto}
+#graph{width:100%;min-width:900px}
+.node-sub rect{fill:#1e3a5f} .node-core rect{fill:#dc2626}
+.node-biz rect{fill:#fff;stroke-width:1.5}
+.node-biz.b-claim rect{stroke:var(--orange)} .node-biz.b-asset rect{stroke:var(--green)} .node-biz.b-case rect{stroke:var(--blue)}
+.node-doc rect{fill:#f1f5f9;stroke:#cbd5e1}
+.node text{font-size:12px;fill:#fff;text-anchor:middle;pointer-events:none}
+.node-biz text{fill:#1e293b;font-weight:600}
+.node-doc text{fill:#475569}
+.edge{stroke:#cbd5e1;stroke-width:1.4;fill:none}
+.edge.hl{stroke:var(--orange);stroke-width:3;stroke-dasharray:8 4}
+.edge.core{stroke:#93c5fd;stroke-width:1.2}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:10px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100;align-items:center;justify-content:center}
+#modal.show{display:flex}
+#modal .box{background:#fff;border-radius:14px;width:min(620px,92vw);max-height:82vh;overflow:auto;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#modal .box h3{font-size:17px;margin-bottom:12px;padding-right:30px}
+#modal .close{position:absolute;right:18px;top:12px;font-size:22px;cursor:pointer;color:var(--sub);background:none;border:none}
+#modal .row{margin:9px 0;line-height:1.8;font-size:13px}
+#modal .row b{color:var(--sub);font-weight:600}
+#modal .row .val{color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}
+.kv .k{color:var(--sub);white-space:nowrap}
+.src-link{word-break:break-all}
+footer{padding:20px 36px;color:var(--sub);font-size:12px;border-top:1px solid var(--line);margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 项目A公司破产项目 · 数据底账管理看板</h1>
+  <p>资料（9 份原件）→ 结构化数据（四张表）→ 四个管理目标 · 知识图谱按「同一主体」关联，仅使用表内真实字段，未记载内容不推断</p>
+</header>
+<nav id="tabs">
+  <button data-sec="s-overview" class="active">总览与数据流</button>
+  <button data-sec="s-docs">资料视图</button>
+  <button data-sec="s-claims">债权视图</button>
+  <button data-sec="s-assets">资产视图</button>
+  <button data-sec="s-cases">诉讼视图</button>
+  <button data-sec="s-graph">知识图谱</button>
+</nav>
+<main>
+<!-- 总览 -->
+<section id="s-overview" class="active">
+  <h2 class="sec">核心指标 <span class="tag">全部由表内数据实时回算</span></h2>
+  <div class="cards" id="ovCards"></div>
+  <h2 class="sec">资料 → 结构化数据转化示意</h2>
+  <div class="flow">
+    <div class="box gy"><div class="n">9</div><div class="t">课堂原件<br>docx·pdf·txt</div></div>
+    <div class="arr">→</div>
+    <div class="box or"><div class="n">9</div><div class="t">01_资料目录<br>按正文分类 债权3·资产3·诉讼3</div></div>
+    <div class="arr">→</div>
+    <div class="box bl"><div class="n">3</div><div class="t">02_债权记录<br>审查状态</div></div>
+    <div class="box gr"><div class="n">3</div><div class="t">03_资产记录<br>处置状态</div></div>
+    <div class="box bl"><div class="n">3</div><div class="t">04_诉讼记录<br>临近节点</div></div>
+    <div class="arr">→</div>
+    <div class="box gy"><div class="n">1</div><div class="t">本管理看板<br>四视图 + 知识图谱</div></div>
+  </div>
+  <div class="note">💡 <b>回算口径</b>：资料 9 份附件一一对应；债权申报合计 15,400,718.11 / 审查合计 8,417,715.95 / 确认合计 0（三阶段分列不混）；资产账面合计 27,477,599.46 / 评估合计 21,443,458.00；诉讼涉案合计 12,523,052.06、高风险 2 宗。数字均由下方案例数据实时计算。</div>
+</section>
+<!-- 资料视图 -->
+<section id="s-docs">
+  <h2 class="sec">原件管理 · 不可读资料 <span class="tag">9 份原件全部入结构</span></h2>
+  <div class="cards" id="docCards"></div>
+  <div id="docTable"></div>
+</section>
+<!-- 债权视图 -->
+<section id="s-claims">
+  <h2 class="sec">债权审查 · 审查状态 <span class="tag">三阶段金额分列</span></h2>
+  <div class="cards" id="claimCards"></div>
+  <div id="claimTable"></div>
+</section>
+<!-- 资产视图 -->
+<section id="s-assets">
+  <h2 class="sec">资产盘点 · 处置状态 <span class="tag">价值/权属/负担分列</span></h2>
+  <div class="cards" id="assetCards"></div>
+  <div id="assetTable"></div>
+</section>
+<!-- 诉讼视图 -->
+<section id="s-cases">
+  <h2 class="sec">诉讼跟进 · 临近节点 <span class="tag">阶段/节点/行动分列</span></h2>
+  <div class="cards" id="caseCards"></div>
+  <div id="caseTable"></div>
+</section>
+<!-- 知识图谱 -->
+<section id="s-graph">
+  <h2 class="sec">跨主题知识图谱 · 同一主体 <span class="tag">关系边均有字段依据</span></h2>
+  <div class="legend">
+    <span><i style="background:#1e3a5f"></i>外部主体</span>
+    <span><i style="background:#dc2626"></i>项目A公司（核心）</span>
+    <span><i style="background:#fff;border:1.5px solid var(--orange)"></i>债权业务</span>
+    <span><i style="background:#fff;border:1.5px solid var(--green)"></i>资产业务</span>
+    <span><i style="background:#fff;border:1.5px solid var(--blue)"></i>诉讼业务</span>
+    <span><i style="background:#f1f5f9;border:1px solid #cbd5e1"></i>资料（原件）</span>
+    <span><i style="background:var(--orange)"></i>跨主题同一主体（锦城建设）</span>
+  </div>
+  <div id="graphWrap"><svg id="graph" viewBox="0 0 1240 700" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="evidence">🔍 <b>跨主题关系说明</b>：<b>锦城建设工程有限公司</b>同时出现在债权主题（CLM-0001 债权人名称）与诉讼主题（CAS-0001 案件名称当事人），构成「同一主体」跨主题关系（橙色虚线）。其余主体均只出现在单一主题；CAS-0002（飞鱼星 vs 湖南智佑）与项目A公司无业务关系，未连线。点击任意节点查看事实、行动与来源。</div>
+</section>
+</main>
+<footer>项目A公司数据底账 · 由 01_资料目录 / 02_债权记录 / 03_资产记录 / 04_诉讼记录 四张表生成 · 单文件离线可开 · 数据截至 2026-08-14</footer>
+<div id="modal"><div class="box" style="position:relative">
+  <button class="close" onclick="closeModal()">×</button>
+  <h3 id="mTitle"></h3>
+  <div id="mBody"></div>
+</div></div>
+<script>
+const DATA = {"01_资料目录": [{"资料名称": "债权申报书（补正稿）.docx", "资料编号": "CLM-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "锦城建设工程有限公司申报工程款债权，总额7,204,625.07元（基础6,273,728.33元＋利息/损失930,896.74元），阶段“部分确认”，建议确认6,273,728.33元，缺口为停工及逾期付款损失计算依据。", "关联主题": "锦城建设工程款债权", "附件": [{"file_token": "UdNnb6N2XopNFExnjGncY1PNnee", "name": "债权申报书（补正稿）.docx", "size": 39195}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SHpAS", "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_attname": "债权申报书（补正稿）.docx", "_attsize": 39195}, {"资料名称": "借款债权材料_2026-06.pdf", "资料编号": "CLM-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "华岳产业发展有限公司申报借款债权6,052,105.42元（基础5,435,283.54元＋利息616,821.88元），依据《流动资金借款协议》，阶段“待初审”，缺完整银行付款凭证，建议确认金额待核。", "关联主题": "华岳产业借款债权", "附件": [{"file_token": "PwQ0bSMtWol5DWxqhF2cXpc1n7d", "name": "借款债权材料_2026-06.pdf", "size": 90037}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SH0l1", "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_attname": "借款债权材料_2026-06.pdf", "_attsize": 90037}, {"资料名称": "税务债权申报_项目A.txt", "资料编号": "CLM-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "锦城市税务局第三税务分局申报税款债权2,143,987.62元（增值税、企业所得税及附加），阶段“初审通过”，本次未申报滞纳金，已见申报表及欠税明细。", "关联主题": "税务债权（税款）", "附件": [{"file_token": "VokPbFuEDoa3QlxkuMZc7hCFnjg", "name": "税务债权申报_项目A.txt", "size": 1058}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SiEc9", "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_attname": "税务债权申报_项目A.txt", "_attsize": 1058}, {"资料名称": "现场资产核验记录.docx", "资料编号": "AST-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "项目A广场二期在建工程，账面5,746,828.48元/评估3,103,458.00元，账实不符、登记主体不一致、有抵押，风险高，需优先核验权属并复核工程进度。", "关联主题": "项目A广场二期在建工程", "附件": [{"file_token": "PPqabSNq4owcaExGqjrcIiRCnwe", "name": "现场资产核验记录.docx", "size": 39066}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc](https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SuBue", "_url": "https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc", "_attname": "现场资产核验记录.docx", "_attsize": 39066}, {"资料名称": "估值及权属核查_负一层.pdf", "资料编号": "AST-0002", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "项目A广场地下商业负一层商铺（不动产），账面18,530,770.98元/评估16,240,000.00元，权属清晰但抵押且两轮司法查封，风险高，需核对抵押余额和查封顺位。", "关联主题": "负一层商铺（不动产）", "附件": [{"file_token": "Ro01bs8RloOuwDxk6YmccdHGnxb", "name": "估值及权属核查_负一层.pdf", "size": 81849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb](https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S4H7R", "_url": "https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb", "_attname": "估值及权属核查_负一层.pdf", "_attsize": 81849}, {"资料名称": "塔式起重机盘点单.txt", "资料编号": "AST-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "QTZ80塔式起重机两台，账面3,200,000.00元/评估2,100,000.00元，已盘点、权属清晰、权利负担正常，铭牌/发票/固定资产卡片对应，风险低。", "关联主题": "塔式起重机设备", "附件": [{"file_token": "I8ulbQg1uoqKu6x6oSDcV0tonwf", "name": "塔式起重机盘点单.txt", "size": 760}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib](https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S0KAL", "_url": "https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib", "_attname": "塔式起重机盘点单.txt", "_attsize": 760}, {"资料名称": "一审及保全进展.pdf", "资料编号": "CAS-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷，案号（2025）川01民终3281号，二审审理中，涉案6,273,728.33元，2026-08-19二审开庭。", "关联主题": "锦城建设工程款纠纷", "附件": [{"file_token": "EWIcb4WJho6UidxFffjcwWS4nwd", "name": "一审及保全进展.pdf", "size": 80586}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg](https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SbNvr", "_url": "https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg", "_attname": "一审及保全进展.pdf", "_attsize": 80586}, {"资料名称": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "资料编号": "CAS-0002", "更新时间": "2026-08-13T12:00:00.000+08:00", "数据类型": "docx", "核心内容": "成都飞鱼星科技股份有限公司 vs 湖南智佑企业管理咨询有限公司房屋租赁合同纠纷，民事一审，2022-07-22，源文件未记载案号（待外部查询补全），与项目A公司无业务关系。", "关联主题": "飞鱼星科技房屋租赁纠纷（案号待补）", "附件": [{"file_token": "Rd4FbtpBeo9q8txXQoVcBHaKnFf", "name": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "size": 39648}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg](https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SrHO7", "_url": "https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg", "_attname": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "_attsize": 39648}, {"资料名称": "租赁执行进展.txt", "资料编号": "CAS-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "澄川设备租赁有限公司申请执行项目A公司租赁合同纠纷，案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，申请执行人主张对现场两台设备享有取回权，需区分租赁债权与取回权。", "关联主题": "澄川设备租赁执行", "附件": [{"file_token": "EfbpbJg1KonaONxvvc0cB5rfnRe", "name": "租赁执行进展.txt", "size": 849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg](https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SfPpi", "_url": "https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg", "_attname": "租赁执行进展.txt", "_attsize": 849}], "02_债权记录": [{"债权人名称": "锦城建设工程有限公司", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "债权性质": "工程款", "电话": "", "债权编号": "CLM-0001", "资料关联": [{"id": "recvsfxu2SHpAS"}], "审查状态": "部分确认", "申报金额": 7204625.07, "审查依据": "依据《项目A广场二期土建工程施工合同》及工程结算确认书等申报材料审查：基础款项6,273,728.33元予以确认；停工损失及逾期付款损失计算依据不完整，未全额确认。对应诉讼CAS-0001（建设工程施工合同纠纷，二审中）。", "确认金额": "", "债权人身份证": "", "下一步": "补充停工损失及逾期付款损失的计算依据", "审查金额": 6273728.33, "是否抵押": "", "是否涉诉": "是", "_record_id": "recvsfze4jyLok", "_links": ["recvsfxu2SHpAS"], "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_docs": [{"资料名称": "债权申报书（补正稿）.docx", "资料编号": "CLM-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "锦城建设工程有限公司申报工程款债权，总额7,204,625.07元（基础6,273,728.33元＋利息/损失930,896.74元），阶段“部分确认”，建议确认6,273,728.33元，缺口为停工及逾期付款损失计算依据。", "关联主题": "锦城建设工程款债权", "附件": [{"file_token": "UdNnb6N2XopNFExnjGncY1PNnee", "name": "债权申报书（补正稿）.docx", "size": 39195}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SHpAS", "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_attname": "债权申报书（补正稿）.docx", "_attsize": 39195}]}, {"债权人名称": "华岳产业发展有限公司", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "债权性质": "借款", "电话": "", "债权编号": "CLM-0003", "资料关联": [{"id": "recvsfxu2SH0l1"}], "审查状态": "待初审", "申报金额": 6052105.42, "审查依据": "依据《流动资金借款协议》摘要及利息计算说明审查：未附完整银行付款凭证，实际放款金额及利息计算区间待核对，审查金额待核。", "确认金额": "", "债权人身份证": "", "下一步": "核对放款凭证及利息计算区间", "审查金额": "", "是否抵押": "", "是否涉诉": "", "_record_id": "recvsfze4jkg9O", "_links": ["recvsfxu2SH0l1"], "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_docs": [{"资料名称": "借款债权材料_2026-06.pdf", "资料编号": "CLM-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "华岳产业发展有限公司申报借款债权6,052,105.42元（基础5,435,283.54元＋利息616,821.88元），依据《流动资金借款协议》，阶段“待初审”，缺完整银行付款凭证，建议确认金额待核。", "关联主题": "华岳产业借款债权", "附件": [{"file_token": "PwQ0bSMtWol5DWxqhF2cXpc1n7d", "name": "借款债权材料_2026-06.pdf", "size": 90037}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SH0l1", "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_attname": "借款债权材料_2026-06.pdf", "_attsize": 90037}]}, {"债权人名称": "国家税务总局锦城市税务局第三税务分局", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "债权性质": "税款", "电话": "", "债权编号": "CLM-0008", "资料关联": [{"id": "recvsfxu2SiEc9"}], "审查状态": "初审通过", "申报金额": 2143987.62, "审查依据": "依据税款债权申报表、欠税明细及税收征管系统导出摘要审查：本次未申报滞纳金，登记时不另行推算，审查金额与申报金额一致。", "确认金额": "", "债权人身份证": "", "下一步": "登记税种和所属期并归档核验结果", "审查金额": 2143987.62, "是否抵押": "", "是否涉诉": "", "_record_id": "recvsfze4jAfbK", "_links": ["recvsfxu2SiEc9"], "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_docs": [{"资料名称": "税务债权申报_项目A.txt", "资料编号": "CLM-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "锦城市税务局第三税务分局申报税款债权2,143,987.62元（增值税、企业所得税及附加），阶段“初审通过”，本次未申报滞纳金，已见申报表及欠税明细。", "关联主题": "税务债权（税款）", "附件": [{"file_token": "VokPbFuEDoa3QlxkuMZc7hCFnjg", "name": "税务债权申报_项目A.txt", "size": 1058}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SiEc9", "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_attname": "税务债权申报_项目A.txt", "_attsize": 1058}]}], "03_资产记录": [{"资产名称": "项目A广场二期在建工程", "资料关联": [{"id": "recvsfxu2SuBue"}], "资产编号": "AST-0001", "权利负担": "抵押", "风险等级": "高", "下一步": "优先核验权属并复核工程进度", "资产类别": "在建工程", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "登记主体不一致", "账面价值": 5746828.48, "评估依据": "现场资产核验记录（评估基准日2026-05-31）记载：账面5,746,828.48元，评估3,103,458.00元", "评估价值": 3103458, "坐落位置": "锦城市高新区项目大道81号二期地块", "_record_id": "recvsfDgmpv3a3", "_links": ["recvsfxu2SuBue"], "_url": "", "_docs": [{"资料名称": "现场资产核验记录.docx", "资料编号": "AST-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "项目A广场二期在建工程，账面5,746,828.48元/评估3,103,458.00元，账实不符、登记主体不一致、有抵押，风险高，需优先核验权属并复核工程进度。", "关联主题": "项目A广场二期在建工程", "附件": [{"file_token": "PPqabSNq4owcaExGqjrcIiRCnwe", "name": "现场资产核验记录.docx", "size": 39066}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc](https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SuBue", "_url": "https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc", "_attname": "现场资产核验记录.docx", "_attsize": 39066}]}, {"资产名称": "项目A广场地下商业负一层商铺", "资料关联": [{"id": "recvsfxu2S4H7R"}], "资产编号": "AST-0002", "权利负担": "抵押且查封", "风险等级": "高", "下一步": "核对抵押余额和查封顺位", "资产类别": "不动产", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "权属清晰", "账面价值": 18530770.98, "评估依据": "估值及权属核查记录（评估基准日2026-05-31）记载：账面18,530,770.98元，评估16,240,000.00元", "评估价值": 16240000, "坐落位置": "锦城市高新区项目大道81号负一层", "_record_id": "recvsfDgmp6dXx", "_links": ["recvsfxu2S4H7R"], "_url": "", "_docs": [{"资料名称": "估值及权属核查_负一层.pdf", "资料编号": "AST-0002", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "项目A广场地下商业负一层商铺（不动产），账面18,530,770.98元/评估16,240,000.00元，权属清晰但抵押且两轮司法查封，风险高，需核对抵押余额和查封顺位。", "关联主题": "负一层商铺（不动产）", "附件": [{"file_token": "Ro01bs8RloOuwDxk6YmccdHGnxb", "name": "估值及权属核查_负一层.pdf", "size": 81849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb](https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S4H7R", "_url": "https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb", "_attname": "估值及权属核查_负一层.pdf", "_attsize": 81849}]}, {"资产名称": "QTZ80塔式起重机两台", "资料关联": [{"id": "recvsfxu2S0KAL"}], "资产编号": "AST-0003", "权利负担": "正常", "风险等级": "低", "下一步": "归档设备照片之外的书面盘点记录", "资产类别": "机器设备", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "权属清晰", "账面价值": 3200000, "评估依据": "塔式起重机盘点单（评估基准日2026-05-31）记载：账面3,200,000.00元，评估2,100,000.00元", "评估价值": 2100000, "坐落位置": "项目A广场二期施工现场东侧", "_record_id": "recvsfDgmpM932", "_links": ["recvsfxu2S0KAL"], "_url": "", "_docs": [{"资料名称": "塔式起重机盘点单.txt", "资料编号": "AST-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "QTZ80塔式起重机两台，账面3,200,000.00元/评估2,100,000.00元，已盘点、权属清晰、权利负担正常，铭牌/发票/固定资产卡片对应，风险低。", "关联主题": "塔式起重机设备", "附件": [{"file_token": "I8ulbQg1uoqKu6x6oSDcV0tonwf", "name": "塔式起重机盘点单.txt", "size": 760}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib](https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S0KAL", "_url": "https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib", "_attname": "塔式起重机盘点单.txt", "_attsize": 760}]}], "04_诉讼记录": [{"案件名称": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷", "涉案金额": 6273728.33, "案件编号": "CAS-0001", "案号补全来源": "", "案由": "建设工程施工合同纠纷", "案件身份": "被上诉人（一审被告）", "资料关联": [{"id": "recvsfxu2SbNvr"}], "案号补全日期": "", "进展摘要": "一审判决支持工程款本金，双方就工程价款调整事项提起上诉，二审已通知开庭。", "案号": "（2025）川01民终3281号", "进展依据": "一审及保全进展.pdf：案号（2025）川01民终3281号，涉案6,273,728.33元，二审审理中，2026-08-19开庭。", "当前阶段": "二审审理中", "风险等级": "高", "下一步行动": "整理工程结算争议点并跟进二审开庭", "关键节点": "2026-08-19二审开庭", "立案日期": "2025-02-18T00:00:00.000+08:00", "案号匹配依据": "", "_record_id": "recvsfEPE0xpgv", "_links": ["recvsfxu2SbNvr"], "_url": "", "_docs": [{"资料名称": "一审及保全进展.pdf", "资料编号": "CAS-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷，案号（2025）川01民终3281号，二审审理中，涉案6,273,728.33元，2026-08-19二审开庭。", "关联主题": "锦城建设工程款纠纷", "附件": [{"file_token": "EWIcb4WJho6UidxFffjcwWS4nwd", "name": "一审及保全进展.pdf", "size": 80586}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg](https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SbNvr", "_url": "https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg", "_attname": "一审及保全进展.pdf", "_attsize": 80586}]}, {"案件名称": "成都飞鱼星科技股份有限公司与湖南智佑企业管理咨询有限公司房屋租赁合同纠纷", "涉案金额": "", "案件编号": "CAS-0002", "案号补全来源": "天眼查司法解析（tyc-cli risk judicial-case，mcp.tianyancha.com）", "案由": "房屋租赁合同纠纷", "案件身份": "与项目A公司无业务关系（飞鱼星为原告）", "资料关联": [{"id": "recvsfxu2SrHO7"}], "案号补全日期": "2026-08-14T00:00:00.000+08:00", "进展摘要": "源文件未记载案号，经天眼查司法解析补全；教学材料，不表示与项目A公司存在业务关系。", "案号": "（2022）川0191民初16910号", "进展依据": "公开司法线索_房屋租赁纠纷（案号待补）.docx（内部材料）；天眼查司法解析（2026-08-14查询）。", "当前阶段": "民事一审（2022-07-22）", "风险等级": "", "下一步行动": "核对天眼查补全案号与司法公开信息一致后归档", "关键节点": "2022-07-22一审", "立案日期": "2022-07-22T00:00:00.000+08:00", "案号匹配依据": "四项线索唯一匹配：当事人双方（成都飞鱼星科技股份有限公司vs湖南智佑企业管理咨询有限公司）、案由（房屋租赁合同纠纷）、审理程序（民事一审）、日期（2022-07-22）与内部材料完全一致，系天眼查9条司法案件中唯一满足者；企业已锚定（USCC 91510100737716847U）。", "_record_id": "recvsfEPE0ju8K", "_links": ["recvsfxu2SrHO7"], "_url": "", "_docs": [{"资料名称": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "资料编号": "CAS-0002", "更新时间": "2026-08-13T12:00:00.000+08:00", "数据类型": "docx", "核心内容": "成都飞鱼星科技股份有限公司 vs 湖南智佑企业管理咨询有限公司房屋租赁合同纠纷，民事一审，2022-07-22，源文件未记载案号（待外部查询补全），与项目A公司无业务关系。", "关联主题": "飞鱼星科技房屋租赁纠纷（案号待补）", "附件": [{"file_token": "Rd4FbtpBeo9q8txXQoVcBHaKnFf", "name": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "size": 39648}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg](https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SrHO7", "_url": "https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg", "_attname": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "_attsize": 39648}]}, {"案件名称": "澄川设备租赁有限公司与项目A公司租赁合同纠纷（执行）", "涉案金额": 6249323.73, "案件编号": "CAS-0008", "案号补全来源": "", "案由": "租赁合同纠纷", "案件身份": "被执行人（债务人）", "资料关联": [{"id": "recvsfxu2SfPpi"}], "案号补全日期": "", "进展摘要": "法院已向债务人送达执行通知，申请执行人主张对现场两台设备享有取回权。", "案号": "（2026）川0191执2210号", "进展依据": "租赁执行进展.txt：案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，主张取回权。", "当前阶段": "执行中", "风险等级": "高", "下一步行动": "区分租赁债权与设备取回权主张", "关键节点": "2026-07-18送达执行通知", "立案日期": "2026-02-26T00:00:00.000+08:00", "案号匹配依据": "", "_record_id": "recvsfEPE0pEVS", "_links": ["recvsfxu2SfPpi"], "_url": "", "_docs": [{"资料名称": "租赁执行进展.txt", "资料编号": "CAS-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "澄川设备租赁有限公司申请执行项目A公司租赁合同纠纷，案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，申请执行人主张对现场两台设备享有取回权，需区分租赁债权与取回权。", "关联主题": "澄川设备租赁执行", "附件": [{"file_token": "EfbpbJg1KonaONxvvc0cB5rfnRe", "name": "租赁执行进展.txt", "size": 849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg](https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SfPpi", "_url": "https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg", "_attname": "租赁执行进展.txt", "_attsize": 849}]}]};
+const GRAPH = {"nodes": [{"id": "sub_projectA", "kind": "subject", "label": "项目A公司", "role": "破产债务人·被执行人·资产权属主体", "x": 600, "y": 70, "core": true}, {"id": "sub_jincheng", "kind": "subject", "label": "锦城建设工程有限公司", "role": "债权人·诉讼原告/上诉人", "x": 80, "y": 70, "core": false}, {"id": "sub_huayue", "kind": "subject", "label": "华岳产业发展有限公司", "role": "债权人", "x": 280, "y": 70, "core": false}, {"id": "sub_tax", "kind": "subject", "label": "锦城市税务局第三税务分局", "role": "债权人(税款)", "x": 480, "y": 70, "core": false}, {"id": "sub_zhiyou", "kind": "subject", "label": "湖南智佑企业管理咨询有限公司", "role": "诉讼被告", "x": 720, "y": 70, "core": false}, {"id": "sub_feiyuxing", "kind": "subject", "label": "成都飞鱼星科技股份有限公司", "role": "诉讼原告", "x": 920, "y": 70, "core": false}, {"id": "sub_chengchuan", "kind": "subject", "label": "澄川设备租赁有限公司", "role": "执行申请人", "x": 1120, "y": 70, "core": false}, {"id": "CLM-0001", "kind": "biz", "label": "CLM-0001", "x": 100, "y": 350, "biz": {"债权人名称": "锦城建设工程有限公司", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "债权性质": "工程款", "电话": "", "债权编号": "CLM-0001", "资料关联": [{"id": "recvsfxu2SHpAS"}], "审查状态": "部分确认", "申报金额": 7204625.07, "审查依据": "依据《项目A广场二期土建工程施工合同》及工程结算确认书等申报材料审查：基础款项6,273,728.33元予以确认；停工损失及逾期付款损失计算依据不完整，未全额确认。对应诉讼CAS-0001（建设工程施工合同纠纷，二审中）。", "确认金额": "", "债权人身份证": "", "下一步": "补充停工损失及逾期付款损失的计算依据", "审查金额": 6273728.33, "是否抵押": "", "是否涉诉": "是", "_record_id": "recvsfze4jyLok", "_links": ["recvsfxu2SHpAS"], "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_docs": [{"资料名称": "债权申报书（补正稿）.docx", "资料编号": "CLM-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "锦城建设工程有限公司申报工程款债权，总额7,204,625.07元（基础6,273,728.33元＋利息/损失930,896.74元），阶段“部分确认”，建议确认6,273,728.33元，缺口为停工及逾期付款损失计算依据。", "关联主题": "锦城建设工程款债权", "附件": [{"file_token": "UdNnb6N2XopNFExnjGncY1PNnee", "name": "债权申报书（补正稿）.docx", "size": 39195}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SHpAS", "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_attname": "债权申报书（补正稿）.docx", "_attsize": 39195}]}}, {"id": "CLM-0003", "kind": "biz", "label": "CLM-0003", "x": 230, "y": 350, "biz": {"债权人名称": "华岳产业发展有限公司", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "债权性质": "借款", "电话": "", "债权编号": "CLM-0003", "资料关联": [{"id": "recvsfxu2SH0l1"}], "审查状态": "待初审", "申报金额": 6052105.42, "审查依据": "依据《流动资金借款协议》摘要及利息计算说明审查：未附完整银行付款凭证，实际放款金额及利息计算区间待核对，审查金额待核。", "确认金额": "", "债权人身份证": "", "下一步": "核对放款凭证及利息计算区间", "审查金额": "", "是否抵押": "", "是否涉诉": "", "_record_id": "recvsfze4jkg9O", "_links": ["recvsfxu2SH0l1"], "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_docs": [{"资料名称": "借款债权材料_2026-06.pdf", "资料编号": "CLM-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "华岳产业发展有限公司申报借款债权6,052,105.42元（基础5,435,283.54元＋利息616,821.88元），依据《流动资金借款协议》，阶段“待初审”，缺完整银行付款凭证，建议确认金额待核。", "关联主题": "华岳产业借款债权", "附件": [{"file_token": "PwQ0bSMtWol5DWxqhF2cXpc1n7d", "name": "借款债权材料_2026-06.pdf", "size": 90037}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SH0l1", "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_attname": "借款债权材料_2026-06.pdf", "_attsize": 90037}]}}, {"id": "CLM-0008", "kind": "biz", "label": "CLM-0008", "x": 360, "y": 350, "biz": {"债权人名称": "国家税务总局锦城市税务局第三税务分局", "关联文件": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "债权性质": "税款", "电话": "", "债权编号": "CLM-0008", "资料关联": [{"id": "recvsfxu2SiEc9"}], "审查状态": "初审通过", "申报金额": 2143987.62, "审查依据": "依据税款债权申报表、欠税明细及税收征管系统导出摘要审查：本次未申报滞纳金，登记时不另行推算，审查金额与申报金额一致。", "确认金额": "", "债权人身份证": "", "下一步": "登记税种和所属期并归档核验结果", "审查金额": 2143987.62, "是否抵押": "", "是否涉诉": "", "_record_id": "recvsfze4jAfbK", "_links": ["recvsfxu2SiEc9"], "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_docs": [{"资料名称": "税务债权申报_项目A.txt", "资料编号": "CLM-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "锦城市税务局第三税务分局申报税款债权2,143,987.62元（增值税、企业所得税及附加），阶段“初审通过”，本次未申报滞纳金，已见申报表及欠税明细。", "关联主题": "税务债权（税款）", "附件": [{"file_token": "VokPbFuEDoa3QlxkuMZc7hCFnjg", "name": "税务债权申报_项目A.txt", "size": 1058}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SiEc9", "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_attname": "税务债权申报_项目A.txt", "_attsize": 1058}]}}, {"id": "AST-0001", "kind": "biz", "label": "AST-0001", "x": 880, "y": 350, "biz": {"资产名称": "项目A广场二期在建工程", "资料关联": [{"id": "recvsfxu2SuBue"}], "资产编号": "AST-0001", "权利负担": "抵押", "风险等级": "高", "下一步": "优先核验权属并复核工程进度", "资产类别": "在建工程", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "登记主体不一致", "账面价值": 5746828.48, "评估依据": "现场资产核验记录（评估基准日2026-05-31）记载：账面5,746,828.48元，评估3,103,458.00元", "评估价值": 3103458, "坐落位置": "锦城市高新区项目大道81号二期地块", "_record_id": "recvsfDgmpv3a3", "_links": ["recvsfxu2SuBue"], "_url": "", "_docs": [{"资料名称": "现场资产核验记录.docx", "资料编号": "AST-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "项目A广场二期在建工程，账面5,746,828.48元/评估3,103,458.00元，账实不符、登记主体不一致、有抵押，风险高，需优先核验权属并复核工程进度。", "关联主题": "项目A广场二期在建工程", "附件": [{"file_token": "PPqabSNq4owcaExGqjrcIiRCnwe", "name": "现场资产核验记录.docx", "size": 39066}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc](https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SuBue", "_url": "https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc", "_attname": "现场资产核验记录.docx", "_attsize": 39066}]}}, {"id": "AST-0002", "kind": "biz", "label": "AST-0002", "x": 1010, "y": 350, "biz": {"资产名称": "项目A广场地下商业负一层商铺", "资料关联": [{"id": "recvsfxu2S4H7R"}], "资产编号": "AST-0002", "权利负担": "抵押且查封", "风险等级": "高", "下一步": "核对抵押余额和查封顺位", "资产类别": "不动产", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "权属清晰", "账面价值": 18530770.98, "评估依据": "估值及权属核查记录（评估基准日2026-05-31）记载：账面18,530,770.98元，评估16,240,000.00元", "评估价值": 16240000, "坐落位置": "锦城市高新区项目大道81号负一层", "_record_id": "recvsfDgmp6dXx", "_links": ["recvsfxu2S4H7R"], "_url": "", "_docs": [{"资料名称": "估值及权属核查_负一层.pdf", "资料编号": "AST-0002", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "项目A广场地下商业负一层商铺（不动产），账面18,530,770.98元/评估16,240,000.00元，权属清晰但抵押且两轮司法查封，风险高，需核对抵押余额和查封顺位。", "关联主题": "负一层商铺（不动产）", "附件": [{"file_token": "Ro01bs8RloOuwDxk6YmccdHGnxb", "name": "估值及权属核查_负一层.pdf", "size": 81849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb](https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S4H7R", "_url": "https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb", "_attname": "估值及权属核查_负一层.pdf", "_attsize": 81849}]}}, {"id": "AST-0003", "kind": "biz", "label": "AST-0003", "x": 1140, "y": 350, "biz": {"资产名称": "QTZ80塔式起重机两台", "资料关联": [{"id": "recvsfxu2S0KAL"}], "资产编号": "AST-0003", "权利负担": "正常", "风险等级": "低", "下一步": "归档设备照片之外的书面盘点记录", "资产类别": "机器设备", "评估基准日": "2026-05-31T00:00:00.000+08:00", "处置状态": "待处置", "权属状态": "权属清晰", "账面价值": 3200000, "评估依据": "塔式起重机盘点单（评估基准日2026-05-31）记载：账面3,200,000.00元，评估2,100,000.00元", "评估价值": 2100000, "坐落位置": "项目A广场二期施工现场东侧", "_record_id": "recvsfDgmpM932", "_links": ["recvsfxu2S0KAL"], "_url": "", "_docs": [{"资料名称": "塔式起重机盘点单.txt", "资料编号": "AST-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "QTZ80塔式起重机两台，账面3,200,000.00元/评估2,100,000.00元，已盘点、权属清晰、权利负担正常，铭牌/发票/固定资产卡片对应，风险低。", "关联主题": "塔式起重机设备", "附件": [{"file_token": "I8ulbQg1uoqKu6x6oSDcV0tonwf", "name": "塔式起重机盘点单.txt", "size": 760}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib](https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S0KAL", "_url": "https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib", "_attname": "塔式起重机盘点单.txt", "_attsize": 760}]}}, {"id": "CAS-0001", "kind": "biz", "label": "CAS-0001", "x": 490, "y": 350, "biz": {"案件名称": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷", "涉案金额": 6273728.33, "案件编号": "CAS-0001", "案号补全来源": "", "案由": "建设工程施工合同纠纷", "案件身份": "被上诉人（一审被告）", "资料关联": [{"id": "recvsfxu2SbNvr"}], "案号补全日期": "", "进展摘要": "一审判决支持工程款本金，双方就工程价款调整事项提起上诉，二审已通知开庭。", "案号": "（2025）川01民终3281号", "进展依据": "一审及保全进展.pdf：案号（2025）川01民终3281号，涉案6,273,728.33元，二审审理中，2026-08-19开庭。", "当前阶段": "二审审理中", "风险等级": "高", "下一步行动": "整理工程结算争议点并跟进二审开庭", "关键节点": "2026-08-19二审开庭", "立案日期": "2025-02-18T00:00:00.000+08:00", "案号匹配依据": "", "_record_id": "recvsfEPE0xpgv", "_links": ["recvsfxu2SbNvr"], "_url": "", "_docs": [{"资料名称": "一审及保全进展.pdf", "资料编号": "CAS-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷，案号（2025）川01民终3281号，二审审理中，涉案6,273,728.33元，2026-08-19二审开庭。", "关联主题": "锦城建设工程款纠纷", "附件": [{"file_token": "EWIcb4WJho6UidxFffjcwWS4nwd", "name": "一审及保全进展.pdf", "size": 80586}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg](https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SbNvr", "_url": "https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg", "_attname": "一审及保全进展.pdf", "_attsize": 80586}]}}, {"id": "CAS-0002", "kind": "biz", "label": "CAS-0002", "x": 620, "y": 350, "biz": {"案件名称": "成都飞鱼星科技股份有限公司与湖南智佑企业管理咨询有限公司房屋租赁合同纠纷", "涉案金额": "", "案件编号": "CAS-0002", "案号补全来源": "天眼查司法解析（tyc-cli risk judicial-case，mcp.tianyancha.com）", "案由": "房屋租赁合同纠纷", "案件身份": "与项目A公司无业务关系（飞鱼星为原告）", "资料关联": [{"id": "recvsfxu2SrHO7"}], "案号补全日期": "2026-08-14T00:00:00.000+08:00", "进展摘要": "源文件未记载案号，经天眼查司法解析补全；教学材料，不表示与项目A公司存在业务关系。", "案号": "（2022）川0191民初16910号", "进展依据": "公开司法线索_房屋租赁纠纷（案号待补）.docx（内部材料）；天眼查司法解析（2026-08-14查询）。", "当前阶段": "民事一审（2022-07-22）", "风险等级": "", "下一步行动": "核对天眼查补全案号与司法公开信息一致后归档", "关键节点": "2022-07-22一审", "立案日期": "2022-07-22T00:00:00.000+08:00", "案号匹配依据": "四项线索唯一匹配：当事人双方（成都飞鱼星科技股份有限公司vs湖南智佑企业管理咨询有限公司）、案由（房屋租赁合同纠纷）、审理程序（民事一审）、日期（2022-07-22）与内部材料完全一致，系天眼查9条司法案件中唯一满足者；企业已锚定（USCC 91510100737716847U）。", "_record_id": "recvsfEPE0ju8K", "_links": ["recvsfxu2SrHO7"], "_url": "", "_docs": [{"资料名称": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "资料编号": "CAS-0002", "更新时间": "2026-08-13T12:00:00.000+08:00", "数据类型": "docx", "核心内容": "成都飞鱼星科技股份有限公司 vs 湖南智佑企业管理咨询有限公司房屋租赁合同纠纷，民事一审，2022-07-22，源文件未记载案号（待外部查询补全），与项目A公司无业务关系。", "关联主题": "飞鱼星科技房屋租赁纠纷（案号待补）", "附件": [{"file_token": "Rd4FbtpBeo9q8txXQoVcBHaKnFf", "name": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "size": 39648}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg](https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SrHO7", "_url": "https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg", "_attname": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "_attsize": 39648}]}}, {"id": "CAS-0008", "kind": "biz", "label": "CAS-0008", "x": 750, "y": 350, "biz": {"案件名称": "澄川设备租赁有限公司与项目A公司租赁合同纠纷（执行）", "涉案金额": 6249323.73, "案件编号": "CAS-0008", "案号补全来源": "", "案由": "租赁合同纠纷", "案件身份": "被执行人（债务人）", "资料关联": [{"id": "recvsfxu2SfPpi"}], "案号补全日期": "", "进展摘要": "法院已向债务人送达执行通知，申请执行人主张对现场两台设备享有取回权。", "案号": "（2026）川0191执2210号", "进展依据": "租赁执行进展.txt：案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，主张取回权。", "当前阶段": "执行中", "风险等级": "高", "下一步行动": "区分租赁债权与设备取回权主张", "关键节点": "2026-07-18送达执行通知", "立案日期": "2026-02-26T00:00:00.000+08:00", "案号匹配依据": "", "_record_id": "recvsfEPE0pEVS", "_links": ["recvsfxu2SfPpi"], "_url": "", "_docs": [{"资料名称": "租赁执行进展.txt", "资料编号": "CAS-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "澄川设备租赁有限公司申请执行项目A公司租赁合同纠纷，案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，申请执行人主张对现场两台设备享有取回权，需区分租赁债权与取回权。", "关联主题": "澄川设备租赁执行", "附件": [{"file_token": "EfbpbJg1KonaONxvvc0cB5rfnRe", "name": "租赁执行进展.txt", "size": 849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg](https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SfPpi", "_url": "https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg", "_attname": "租赁执行进展.txt", "_attsize": 849}]}}, {"id": "doc_CLM-0001", "kind": "doc", "label": "CLM-0001", "x": 100, "y": 620, "doc": {"资料名称": "债权申报书（补正稿）.docx", "资料编号": "CLM-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "锦城建设工程有限公司申报工程款债权，总额7,204,625.07元（基础6,273,728.33元＋利息/损失930,896.74元），阶段“部分确认”，建议确认6,273,728.33元，缺口为停工及逾期付款损失计算依据。", "关联主题": "锦城建设工程款债权", "附件": [{"file_token": "UdNnb6N2XopNFExnjGncY1PNnee", "name": "债权申报书（补正稿）.docx", "size": 39195}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg](https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SHpAS", "_url": "https://vzyjg03bu3.feishu.cn/file/JSRZbkw5qoBZKVxam7VcvqJHnLg", "_attname": "债权申报书（补正稿）.docx", "_attsize": 39195}}, {"id": "doc_CLM-0003", "kind": "doc", "label": "CLM-0003", "x": 230, "y": 620, "doc": {"资料名称": "借款债权材料_2026-06.pdf", "资料编号": "CLM-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "华岳产业发展有限公司申报借款债权6,052,105.42元（基础5,435,283.54元＋利息616,821.88元），依据《流动资金借款协议》，阶段“待初审”，缺完整银行付款凭证，建议确认金额待核。", "关联主题": "华岳产业借款债权", "附件": [{"file_token": "PwQ0bSMtWol5DWxqhF2cXpc1n7d", "name": "借款债权材料_2026-06.pdf", "size": 90037}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb](https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SH0l1", "_url": "https://vzyjg03bu3.feishu.cn/file/PhrubvbyUoiuQjxZW5EcVbHFnZb", "_attname": "借款债权材料_2026-06.pdf", "_attsize": 90037}}, {"id": "doc_CLM-0008", "kind": "doc", "label": "CLM-0008", "x": 360, "y": 620, "doc": {"资料名称": "税务债权申报_项目A.txt", "资料编号": "CLM-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "锦城市税务局第三税务分局申报税款债权2,143,987.62元（增值税、企业所得税及附加），阶段“初审通过”，本次未申报滞纳金，已见申报表及欠税明细。", "关联主题": "税务债权（税款）", "附件": [{"file_token": "VokPbFuEDoa3QlxkuMZc7hCFnjg", "name": "税务债权申报_项目A.txt", "size": 1058}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c](https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c)", "资料类型": "债权", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SiEc9", "_url": "https://vzyjg03bu3.feishu.cn/file/P2xqbCh2JoW68RxtVngcKqugn8c", "_attname": "税务债权申报_项目A.txt", "_attsize": 1058}}, {"id": "doc_AST-0001", "kind": "doc", "label": "AST-0001", "x": 880, "y": 620, "doc": {"资料名称": "现场资产核验记录.docx", "资料编号": "AST-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "docx", "核心内容": "项目A广场二期在建工程，账面5,746,828.48元/评估3,103,458.00元，账实不符、登记主体不一致、有抵押，风险高，需优先核验权属并复核工程进度。", "关联主题": "项目A广场二期在建工程", "附件": [{"file_token": "PPqabSNq4owcaExGqjrcIiRCnwe", "name": "现场资产核验记录.docx", "size": 39066}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc](https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SuBue", "_url": "https://vzyjg03bu3.feishu.cn/file/WRnEbljRLoK0WCxmOrIcHwdZnGc", "_attname": "现场资产核验记录.docx", "_attsize": 39066}}, {"id": "doc_AST-0002", "kind": "doc", "label": "AST-0002", "x": 1010, "y": 620, "doc": {"资料名称": "估值及权属核查_负一层.pdf", "资料编号": "AST-0002", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "项目A广场地下商业负一层商铺（不动产），账面18,530,770.98元/评估16,240,000.00元，权属清晰但抵押且两轮司法查封，风险高，需核对抵押余额和查封顺位。", "关联主题": "负一层商铺（不动产）", "附件": [{"file_token": "Ro01bs8RloOuwDxk6YmccdHGnxb", "name": "估值及权属核查_负一层.pdf", "size": 81849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb](https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S4H7R", "_url": "https://vzyjg03bu3.feishu.cn/file/LrF9bWMYUo5sO3x3paxcuIMCnXb", "_attname": "估值及权属核查_负一层.pdf", "_attsize": 81849}}, {"id": "doc_AST-0003", "kind": "doc", "label": "AST-0003", "x": 1140, "y": 620, "doc": {"资料名称": "塔式起重机盘点单.txt", "资料编号": "AST-0003", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "QTZ80塔式起重机两台，账面3,200,000.00元/评估2,100,000.00元，已盘点、权属清晰、权利负担正常，铭牌/发票/固定资产卡片对应，风险低。", "关联主题": "塔式起重机设备", "附件": [{"file_token": "I8ulbQg1uoqKu6x6oSDcV0tonwf", "name": "塔式起重机盘点单.txt", "size": 760}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib](https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib)", "资料类型": "资产", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2S0KAL", "_url": "https://vzyjg03bu3.feishu.cn/file/LSX3bAVWzoky68xQfX3cTw0Qnib", "_attname": "塔式起重机盘点单.txt", "_attsize": 760}}, {"id": "doc_CAS-0001", "kind": "doc", "label": "CAS-0001", "x": 490, "y": 620, "doc": {"资料名称": "一审及保全进展.pdf", "资料编号": "CAS-0001", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "pdf", "核心内容": "锦城建设工程有限公司与项目A公司建设工程施工合同纠纷，案号（2025）川01民终3281号，二审审理中，涉案6,273,728.33元，2026-08-19二审开庭。", "关联主题": "锦城建设工程款纠纷", "附件": [{"file_token": "EWIcb4WJho6UidxFffjcwWS4nwd", "name": "一审及保全进展.pdf", "size": 80586}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg](https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SbNvr", "_url": "https://vzyjg03bu3.feishu.cn/file/IgQkbs23Boaqsdx6Nzic2Itcnzg", "_attname": "一审及保全进展.pdf", "_attsize": 80586}}, {"id": "doc_CAS-0002", "kind": "doc", "label": "CAS-0002", "x": 620, "y": 620, "doc": {"资料名称": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "资料编号": "CAS-0002", "更新时间": "2026-08-13T12:00:00.000+08:00", "数据类型": "docx", "核心内容": "成都飞鱼星科技股份有限公司 vs 湖南智佑企业管理咨询有限公司房屋租赁合同纠纷，民事一审，2022-07-22，源文件未记载案号（待外部查询补全），与项目A公司无业务关系。", "关联主题": "飞鱼星科技房屋租赁纠纷（案号待补）", "附件": [{"file_token": "Rd4FbtpBeo9q8txXQoVcBHaKnFf", "name": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "size": 39648}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg](https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SrHO7", "_url": "https://vzyjg03bu3.feishu.cn/file/JYj3bGtMqocnUDxiQa1c7iI3nIg", "_attname": "公开司法线索_房屋租赁纠纷（案号待补）.docx", "_attsize": 39648}}, {"id": "doc_CAS-0008", "kind": "doc", "label": "CAS-0008", "x": 750, "y": 620, "doc": {"资料名称": "租赁执行进展.txt", "资料编号": "CAS-0008", "更新时间": "2026-08-12T18:19:00.000+08:00", "数据类型": "txt", "核心内容": "澄川设备租赁有限公司申请执行项目A公司租赁合同纠纷，案号（2026）川0191执2210号，执行中，涉案6,249,323.73元，申请执行人主张对现场两台设备享有取回权，需区分租赁债权与取回权。", "关联主题": "澄川设备租赁执行", "附件": [{"file_token": "EfbpbJg1KonaONxvvc0cB5rfnRe", "name": "租赁执行进展.txt", "size": 849}], "原件链接": "[https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg](https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg)", "资料类型": "诉讼", "数据来源": "飞书群「中立中-菁培班」· 课堂演示原始数据包_项目A公司破产项目_v8_九份版_含案号补全练习.zip", "_record_id": "recvsfxu2SfPpi", "_url": "https://vzyjg03bu3.feishu.cn/file/Hrwcbo3HFo7m1HxFJcKcACoHnfg", "_attname": "租赁执行进展.txt", "_attsize": 849}}], "edges": [{"from": "sub_projectA", "to": "CLM-0001", "label": "债务人", "basis": "债权申报对象为项目A公司", "hl": false}, {"from": "sub_projectA", "to": "CLM-0003", "label": "债务人", "basis": "债权申报对象为项目A公司", "hl": false}, {"from": "sub_projectA", "to": "CLM-0008", "label": "债务人", "basis": "债权申报对象为项目A公司", "hl": false}, {"from": "sub_projectA", "to": "CAS-0001", "label": "被上诉人", "basis": "案件名称:…与项目A公司建设工程施工合同纠纷", "hl": false}, {"from": "sub_projectA", "to": "CAS-0008", "label": "被执行人", "basis": "案件名称:…申请执行项目A公司…", "hl": false}, {"from": "sub_projectA", "to": "AST-0001", "label": "权属主体(待核)", "basis": "资产核验记录:登记主体不一致", "hl": false}, {"from": "sub_projectA", "to": "AST-0002", "label": "权属主体", "basis": "资产核验记录:权属清晰", "hl": false}, {"from": "sub_projectA", "to": "AST-0003", "label": "权属主体", "basis": "资产核验记录:权属清晰", "hl": false}, {"from": "sub_jincheng", "to": "CLM-0001", "label": "债权人", "basis": "债权人名称:锦城建设工程有限公司", "hl": false}, {"from": "sub_jincheng", "to": "CAS-0001", "label": "原告/上诉人", "basis": "案件名称当事人:锦城建设工程有限公司", "hl": true}, {"from": "sub_huayue", "to": "CLM-0003", "label": "债权人", "basis": "债权人名称:华岳产业发展有限公司", "hl": false}, {"from": "sub_tax", "to": "CLM-0008", "label": "债权人", "basis": "债权人名称:国家税务总局锦城市税务局第三税务分局", "hl": false}, {"from": "sub_zhiyou", "to": "CAS-0002", "label": "被告", "basis": "案件名称当事人:湖南智佑企业管理咨询有限公司", "hl": false}, {"from": "sub_feiyuxing", "to": "CAS-0002", "label": "原告", "basis": "案件名称当事人:成都飞鱼星科技股份有限公司", "hl": false}, {"from": "sub_chengchuan", "to": "CAS-0008", "label": "申请执行人", "basis": "案件名称:澄川设备租赁有限公司申请执行…", "hl": false}, {"from": "CLM-0001", "to": "doc_CLM-0001", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "CLM-0003", "to": "doc_CLM-0003", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "CLM-0008", "to": "doc_CLM-0008", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "AST-0001", "to": "doc_AST-0001", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "AST-0002", "to": "doc_AST-0002", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "AST-0003", "to": "doc_AST-0003", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "CAS-0001", "to": "doc_CAS-0001", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "CAS-0002", "to": "doc_CAS-0002", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}, {"from": "CAS-0008", "to": "doc_CAS-0008", "label": "资料关联", "basis": "资料关联字段(link)", "hl": false}]};
+
+/* ---------- 工具 ---------- */
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const money = n => (n===null||n===undefined||n==="") ? "—" : "¥" + Number(n).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = n => (n===null||n===undefined||n==="") ? "—" : Number(n).toLocaleString("zh-CN",{maximumFractionDigits:2});
+const sum = (arr,f) => arr.reduce((a,r)=>{const v=r[f];return a+(typeof v==="number"?v:0)},0);
+const sel = (arr,v) => (Array.isArray(arr)?arr:[arr]).includes(v);
+
+const docs = DATA["01_资料目录"], claims = DATA["02_债权记录"], assets = DATA["03_资产记录"], cases = DATA["04_诉讼记录"];
+const docById = {}; docs.forEach(d=>docById[d._record_id]=d);
+
+/* ---------- 指标卡 ---------- */
+function card(k,v,cls,d){return '<div class="card '+cls+'"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(d?'<div class="d">'+d+'</div>':'')+'</div>';}
+document.getElementById("ovCards").innerHTML =
+  card("资料原件","9 份","c-orange","9/9 附件齐全 · 不可读 0")+
+  card("债权","3 笔","c-blue","申报 15,400,718.11 · 审查 8,417,715.95 · 确认 0")+
+  card("资产","3 项","c-green","账面 27,477,599.46 · 评估 21,443,458.00 · 待处置 3")+
+  card("诉讼","3 宗","c-purple","涉案 12,523,052.06 · 高风险 2 · 案号补全 1");
+
+/* ---------- 资料视图 ---------- */
+const unreadable = docs.filter(d=>!d._attname).length;
+document.getElementById("docCards").innerHTML =
+  card("目录记录",docs.length+" 条","c-orange","9 条记录 9 份附件一一对应")+
+  card("附件齐全",docs.length-unreadable+" 份","c-green","附件名与文件名一致")+
+  card("不可读资料",unreadable+" 份","c-red",unreadable===0?"无缺失附件":"需补传附件")+
+  card("原件链接",docs.length+" 条","c-blue","均指向云盘永久链接");
+let docRows = '<table><tr><th>资料编号</th><th>资料名称</th><th>资料类型</th><th>格式</th><th>附件</th><th>关联主题</th><th>原件链接</th></tr>';
+docs.forEach(d=>{
+  const cls = sel(d["资料类型"],"债权")?"b-claim":sel(d["资料类型"],"资产")?"b-asset":"b-case";
+  docRows += '<tr><td><b>'+esc(d["资料编号"])+'</b></td><td>'+esc(d["资料名称"])+'</td><td><span class="badge '+cls+'">'+esc(d["资料类型"])+'</span></td><td>'+esc(d["数据类型"])+'</td><td>'+esc(d._attname||"⚠ 无附件")+'</td><td>'+esc(d["关联主题"])+'</td><td><a class="src-link" href="'+esc(d._url)+'" target="_blank">打开原件 ↗</a></td></tr>';
+});
+document.getElementById("docTable").innerHTML = docRows+"</table>";
+
+/* ---------- 债权视图 ---------- */
+const c1=sum(claims,"申报金额"), c2=sum(claims,"审查金额"), c3=sum(claims,"确认金额");
+const stCount = v=>claims.filter(r=>sel(r["审查状态"],v)).length;
+document.getElementById("claimCards").innerHTML =
+  card("债权笔数",claims.length+" 笔","c-blue","")+
+  card("申报金额（债权人）",money(c1),"c-orange","3 笔申报合计")+
+  card("审查金额（管理人）",money(c2),"c-green","部分确认+初审通过")+
+  card("确认金额（最终）",money(c3),"c-gray","尚无最终确认")+
+  card("审查状态分布",("部分确认 "+stCount("部分确认")+" · 待初审 "+stCount("待初审")+" · 初审通过 "+stCount("初审通过")),"c-purple","");
+let claimRows='<table><tr><th>债权编号</th><th>债权人</th><th>债权性质</th><th>申报金额</th><th>审查金额</th><th>确认金额</th><th>审查状态</th><th>是否涉诉</th><th>下一步</th></tr>';
+claims.forEach(r=>{
+  const st = Array.isArray(r["审查状态"])?r["审查状态"][0]:r["审查状态"];
+  const stCls = st==="部分确认"?"b-wait":st==="待初审"?"b-wait":st==="初审通过"?"b-ok":"b-warn";
+  claimRows += '<tr class="clickable" onclick="openBiz(\''+esc(r._record_id)+'\')"><td><b>'+esc(r["债权编号"])+'</b></td><td>'+esc(r["债权人名称"])+'</td><td>'+esc(r["债权性质"])+'</td><td>'+money(r["申报金额"])+'</td><td>'+money(r["审查金额"])+'</td><td>'+money(r["确认金额"])+'</td><td><span class="badge '+stCls+'">'+esc(st||"—")+'</span></td><td>'+esc(r["是否涉诉"]||"—")+'</td><td>'+esc(r["下一步"])+'</td></tr>';
+});
+document.getElementById("claimTable").innerHTML = claimRows+"</table>";
+
+/* ---------- 资产视图 ---------- */
+const a1=sum(assets,"账面价值"), a2=sum(assets,"评估价值");
+const dispV = v=>assets.filter(r=>sel(r["处置状态"],v)).length;
+document.getElementById("assetCards").innerHTML =
+  card("资产项数",assets.length+" 项","c-green","")+
+  card("账面价值合计",money(a1),"c-orange","3 项合计")+
+  card("评估价值合计",money(a2),"c-blue","3 项合计")+
+  card("处置状态","待处置 "+dispV("待处置")+" 项","c-purple","均处盘点核验阶段");
+let assetRows='<table><tr><th>资产编号</th><th>资产名称</th><th>类别</th><th>评估价值</th><th>权属状态</th><th>权利负担</th><th>处置状态</th><th>风险</th><th>下一步</th></tr>';
+assets.forEach(r=>{
+  const risk = Array.isArray(r["风险等级"])?r["风险等级"][0]:r["风险等级"];
+  const rCls = risk==="高"?"b-warn":risk==="低"?"b-ok":"b-wait";
+  assetRows += '<tr class="clickable" onclick="openBiz(\''+esc(r._record_id)+'\')"><td><b>'+esc(r["资产编号"])+'</b></td><td>'+esc(r["资产名称"])+'</td><td>'+esc(r["资产类别"])+'</td><td>'+money(r["评估价值"])+'</td><td>'+esc(r["权属状态"])+'</td><td>'+esc(r["权利负担"])+'</td><td>'+esc(r["处置状态"])+'</td><td><span class="badge '+rCls+'">'+esc(risk||"—")+'</span></td><td>'+esc(r["下一步"])+'</td></tr>';
+});
+document.getElementById("assetTable").innerHTML = assetRows+"</table>";
+
+/* ---------- 诉讼视图 ---------- */
+const s1=sum(cases,"涉案金额");
+const hiRisk = cases.filter(r=>sel(r["风险等级"],"高")).length;
+const near = cases.filter(r=>/2026/.test(r["关键节点"]||"")).length;
+document.getElementById("caseCards").innerHTML =
+  card("案件宗数",cases.length+" 宗","c-blue","")+
+  card("涉案金额合计",money(s1),"c-orange","CAS-0002 无金额不计")+
+  card("高风险案件",hiRisk+" 宗","c-red","CAS-0001 / CAS-0008")+
+  card("2026 关键节点",near+" 项","c-purple","二审开庭 / 执行通知");
+let caseRows='<table><tr><th>案件编号</th><th>案件名称</th><th>案号</th><th>当前阶段</th><th>关键节点</th><th>涉案金额</th><th>风险</th><th>下一步行动</th></tr>';
+cases.forEach(r=>{
+  const risk = Array.isArray(r["风险等级"])?r["风险等级"][0]:r["风险等级"];
+  const rCls = risk==="高"?"b-warn":risk==="低"?"b-ok":"b-wait";
+  const isC2 = r["案件编号"]==="CAS-0002";
+  caseRows += '<tr class="clickable" onclick="openBiz(\''+esc(r._record_id)+'\')"><td><b>'+esc(r["案件编号"])+'</b></td><td>'+esc(r["案件名称"])+(isC2?' <span class="badge b-warn">案号已补</span>':'')+'</td><td>'+esc(r["案号"])+'</td><td>'+esc(r["当前阶段"])+'</td><td>'+esc(r["关键节点"])+'</td><td>'+money(r["涉案金额"])+'</td><td><span class="badge '+rCls+'">'+esc(risk||"—")+'</span></td><td>'+esc(r["下一步行动"])+'</td></tr>';
+});
+document.getElementById("caseTable").innerHTML = caseRows+"</table>";
+
+/* ---------- 详情弹窗 ---------- */
+function openBiz(rid){
+  const r = claims.find(x=>x._record_id===rid)||assets.find(x=>x._record_id===rid)||cases.find(x=>x._record_id===rid);
+  if(!r) return;
+  const docs2 = r._links.map(id=>docById[id]).filter(Boolean);
+  const code = r["债权编号"]||r["资产编号"]||r["案件编号"];
+  const kind = r["债权人名称"]?"债权":r["资产名称"]?"资产":"诉讼";
+  const fact = r["核心内容"]||r["审查依据"]||r["进展摘要"]||r["评估依据"]||"";
+  const action = r["下一步"]||r["下一步行动"]||"";
+  let kv = "";
+  const map = {
+    "债权":[["债权人",r["债权人名称"]],["债权性质",r["债权性质"]],["审查状态",r["审查状态"]],["申报金额",money(r["申报金额"])],["审查金额",money(r["审查金额"])],["确认金额",money(r["确认金额"])]],
+    "资产":[["资产类别",r["资产类别"]],["坐落",r["坐落位置"]],["账面价值",money(r["账面价值"])],["评估价值",money(r["评估价值"])],["权属",r["权属状态"]],["权利负担",r["权利负担"]],["处置状态",r["处置状态"]],["风险",r["风险等级"]]],
+    "诉讼":[["案号",r["案号"]],["案由",r["案由"]],["案件身份",r["案件身份"]],["当前阶段",r["当前阶段"]],["关键节点",r["关键节点"]],["涉案金额",money(r["涉案金额"])],["风险",r["风险等级"]]]
+  }[kind]||[];
+  map.forEach(p=>{ if(p[1]!==null&&p[1]!==undefined&&p[1]!=="") kv+='<div class="row"><b>'+p[0]+'：</b><span class="val">'+esc(p[1])+'</span></div>'; });
+  let src = docs2.map(d=>'<div class="row">📄 '+esc(d["资料名称"])+' · <a class="src-link" href="'+esc(d._url)+'" target="_blank">打开原件 ↗</a></div>').join("");
+  if(!src) src='<div class="row">未关联资料</div>';
+  let extra="";
+  if(kind==="诉讼"&&r["案号补全来源"]){
+    extra='<div class="evidence">🔍 <b>案号补全证据</b>：来源 '+esc(r["案号补全来源"])+'；日期 '+esc((r["案号补全日期"]||"").slice(0,10))+'；'+esc(r["案号匹配依据"])+'</div>';
+  }
+  document.getElementById("mTitle").innerHTML = '<span class="badge '+(kind==="债权"?"b-claim":kind==="资产"?"b-asset":"b-case")+'">'+kind+' · '+esc(code)+'</span> '+esc(r["债权人名称"]||r["资产名称"]||r["案件名称"]);
+  document.getElementById("mBody").innerHTML =
+    '<div class="kv">'+kv+'</div>'+
+    '<div class="row"><b>事实：</b><span class="val">'+esc(fact)+'</span></div>'+
+    '<div class="row"><b>行动：</b><span class="val">'+esc(action)+'</span></div>'+
+    '<div class="row"><b>来源：</b></div>'+src+extra;
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal(){document.getElementById("modal").classList.remove("show");}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+
+/* ---------- 知识图谱 ---------- */
+const NS="http://www.w3.org/2000/svg";
+const svg=document.getElementById("graph");
+const nodes=GRAPH.nodes, edges=GRAPH.edges;
+function nodeInfo(n){
+  const d=n.doc?n.doc:null, b=n.biz?n.biz:null;
+  const code = b?(b["债权编号"]||b["资产编号"]||b["案件编号"]):(d?d["资料编号"]:"");
+  const kind = b?(b["债权人名称"]?"债权":b["资产名称"]?"资产":"诉讼"):(d?"资料":"主体");
+  const name = b?(b["债权人名称"]||b["资产名称"]||b["案件名称"]):(d?d["资料名称"]:n.label);
+  const fact = b?(b["核心内容"]||b["审查依据"]||b["进展摘要"]||b["评估依据"]||""):(d?d["核心内容"]:"");
+  const action = b?(b["下一步"]||b["下一步行动"]||""):"";
+  const url = d?(d._url||""):(b?(b._url||""):"");
+  let body = "";
+  if(n.kind==="subject"){
+    body = '<div class="row"><b>角色：</b><span class="val">'+esc(n.role)+'</span></div>';
+    const rels = edges.filter(e=>e.from===n.id||e.to===n.id);
+    let list=""; rels.forEach(e=>{
+      const other = e.from===n.id?e.to:e.from;
+      const on = nodes.find(x=>x.id===other);
+      if(on) list+='<div class="row">→ '+esc(on.label)+(on.kind==="biz"?"":"（"+esc(on.label)+"）")+' <span style="color:var(--sub)">['+esc(e.label)+']</span></div>';
+    });
+    body += '<div class="row"><b>关联业务：</b></div>'+list;
+    body += '<div class="row"><b>关系依据：</b>名称取自 01_资料目录 各原件正文（债权申报书 / 案件进展摘要 / 资产核验记录）</div>';
+  }else if(n.kind==="biz"){
+    const docs2=(b._links||[]).map(id=>docById[id]).filter(Boolean);
+    body = '<div class="row"><b>事实：</b><span class="val">'+esc(fact)+'</span></div>'+
+           '<div class="row"><b>行动：</b><span class="val">'+esc(action)+'</span></div>'+
+           '<div class="row"><b>来源：</b></div>'+
+           docs2.map(d=>'<div class="row">📄 '+esc(d["资料名称"])+' · <a class="src-link" href="'+esc(d._url)+'" target="_blank">打开原件 ↗</a></div>').join("");
+    if(b["案号补全来源"]) body+='<div class="evidence">🔍 案号补全：'+esc(b["案号补全来源"])+' · '+(b["案号补全日期"]||"").slice(0,10)+'</div>';
+  }else{
+    body = '<div class="row"><b>资料类型：</b><span class="val">'+esc(d["资料类型"])+'</span> · '+esc(d["数据类型"])+'</div>'+
+           '<div class="row"><b>附件：</b><span class="val">'+esc(d._attname||"无")+'</span></div>'+
+           '<div class="row"><b>关联主题：</b><span class="val">'+esc(d["关联主题"])+'</span></div>'+
+           '<div class="row"><b>来源：</b></div><div class="row">📄 '+esc(d["资料名称"])+' · <a class="src-link" href="'+esc(d._url)+'" target="_blank">打开原件 ↗</a></div>';
+  }
+  document.getElementById("mTitle").innerHTML='<span class="badge '+(kind==="债权"?"b-claim":kind==="资产"?"b-asset":kind==="诉讼"?"b-case":"b-wait")+'">'+esc(kind)+'</span> '+esc(name);
+  document.getElementById("mBody").innerHTML=body;
+  document.getElementById("modal").classList.add("show");
+}
+edges.forEach(e=>{
+  const a=nodes.find(n=>n.id===e.from), b=nodes.find(n=>n.id===e.to);
+  const line=document.createElementNS(NS,"line");
+  line.setAttribute("x1",a.x);line.setAttribute("y1",a.y);line.setAttribute("x2",b.x);line.setAttribute("y2",b.y);
+  let cls="edge"; if(e.hl)cls+=" hl"; else if(e.from==="sub_projectA")cls+=" core";
+  line.setAttribute("class",cls);
+  line.setAttribute("data-basis",e.basis);
+  line.setAttribute("data-label",e.label);
+  svg.appendChild(line);
+});
+nodes.forEach(n=>{
+  const g=document.createElementNS(NS,"g");
+  g.setAttribute("class","node "+n.kind+(n.kind==="biz"?(n.id.startsWith("CLM")?" b-claim":n.id.startsWith("AST")?" b-asset":" b-case"):"")+(n.core?" node-core":""));
+  g.setAttribute("transform","translate("+n.x+","+n.y+")");
+  g.setAttribute("style","cursor:pointer");
+  g.addEventListener("click",()=>nodeInfo(n));
+  const w = n.kind==="subject"?150:(n.kind==="biz"?118:96), h=n.kind==="subject"?42:34;
+  const r=document.createElementNS(NS,"rect");
+  r.setAttribute("x",-w/2);r.setAttribute("y",-h/2);r.setAttribute("width",w);r.setAttribute("height",h);r.setAttribute("rx",n.kind==="subject"?21:8);
+  if(n.kind==="biz"){r.setAttribute("fill","#fff");r.setAttribute("stroke",n.id.startsWith("CLM")?"#ea580c":n.id.startsWith("AST")?"#16a34a":"#2563eb");r.setAttribute("stroke-width","1.6");}
+  g.appendChild(r);
+  const t=document.createElementNS(NS,"text");
+  t.setAttribute("dy","4");
+  t.textContent = n.label.length>10?n.label.slice(0,10)+"…":n.label;
+  g.appendChild(t);
+  svg.appendChild(g);
+});
+/* 边悬停显示依据 */
+svg.querySelectorAll(".edge").forEach(l=>{
+  const tip=document.createElementNS(NS,"title");
+  tip.textContent="关系："+l.getAttribute("data-label")+"\n依据："+l.getAttribute("data-basis");
+  l.appendChild(tip);
+});
+
+/* ---------- Tab 切换 ---------- */
+document.querySelectorAll("#tabs button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+    b.classList.add("active");
+    document.getElementById(b.dataset.sec).classList.add("active");
+  });
+});
+</script>
+</body>
+</html>
